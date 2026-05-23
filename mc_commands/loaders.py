@@ -64,6 +64,19 @@ def load_protocol_raw(version: str = "1.21.6") -> dict:
     return _load_json("protocol.json", version)
 
 
+def load_effects_raw(version: str = "1.21.6") -> dict[str, dict]:
+    """Load raw status-effect dictionaries for a Minecraft version.
+
+    Args:
+        version: Minecraft version (e.g., '1.21.6')
+
+    Returns:
+        Dictionary mapping effect name (PascalCase, e.g., 'WaterBreathing')
+        to its raw data dictionary.
+    """
+    return {effect["name"]: effect for effect in _load_json("effects.json", version)}
+
+
 _POTION_TRANSLATION_PREFIX = "item.minecraft.potion.effect."
 
 

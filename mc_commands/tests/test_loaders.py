@@ -5,6 +5,7 @@ import pytest
 from mc_commands.item import Item
 from mc_commands.loaders import (
     get_item,
+    load_effects_raw,
     load_items,
     load_items_raw,
     load_language_raw,
@@ -91,6 +92,36 @@ class TestLoadProtocolRaw:
             assert section in proto
 
 
+class TestLoadEffectsRaw:
+    """Tests for load_effects_raw function."""
+
+    def test_returns_dict_keyed_by_name(self, version):
+        """load_effects_raw returns a dict keyed by PascalCase effect name."""
+        raw = load_effects_raw(version)
+        assert isinstance(raw, dict)
+        assert raw["WaterBreathing"]["name"] == "WaterBreathing"
+
+    def test_entries_have_required_fields(self, version):
+        """Each effect entry carries id/name/displayName/type."""
+        for effect in load_effects_raw(version).values():
+            assert {"id", "name", "displayName", "type"} <= set(effect.keys())
+
+    def test_contains_known_effects(self, version):
+        """Common effects (positive and negative) are present."""
+        raw = load_effects_raw(version)
+        for name in ("Speed", "WaterBreathing", "NightVision", "Poison", "Weakness"):
+            assert name in raw
+
+    def test_effect_types_are_good_or_bad(self, version):
+        """Every effect has a 'type' of either 'good' or 'bad'."""
+        for effect in load_effects_raw(version).values():
+            assert effect["type"] in ("good", "bad")
+
+    def test_effect_count_for_1_21_6(self):
+        """1.21.6 ships 39 effects (pinned to catch upstream drift)."""
+        assert len(load_effects_raw("1.21.6")) == 39
+
+
 class TestLoadPotionRegistry:
     """Tests for load_potion_registry function."""
 
@@ -98,7 +129,9 @@ class TestLoadPotionRegistry:
         """Registry is a dict of potion identifier -> display name."""
         registry = load_potion_registry(version)
         assert isinstance(registry, dict)
-        assert all(isinstance(k, str) and isinstance(v, str) for k, v in registry.items())
+        assert all(
+            isinstance(k, str) and isinstance(v, str) for k, v in registry.items()
+        )
 
     def test_identifiers_have_prefix_stripped(self, version):
         """Identifiers do not retain the translation-key prefix."""
@@ -110,7 +143,12 @@ class TestLoadPotionRegistry:
     def test_contains_canonical_potion_ids(self, version):
         """Common potion identifiers are present."""
         registry = load_potion_registry(version)
-        for ident in ("water_breathing", "night_vision", "fire_resistance", "swiftness"):
+        for ident in (
+            "water_breathing",
+            "night_vision",
+            "fire_resistance",
+            "swiftness",
+        ):
             assert ident in registry
 
     def test_display_names_match_potion_of_pattern(self, version):
