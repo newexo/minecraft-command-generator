@@ -64,6 +64,35 @@ def load_protocol_raw(version: str = "1.21.6") -> dict:
     return _load_json("protocol.json", version)
 
 
+_POTION_TRANSLATION_PREFIX = "item.minecraft.potion.effect."
+
+
+def load_potion_registry(version: str = "1.21.6") -> dict[str, str]:
+    """Load the registry of potion identifiers for a Minecraft version.
+
+    Returns the set of potion identifiers usable as the value of the
+    ``potion_contents.potion`` data component (e.g., ``water_breathing``
+    → ``minecraft:water_breathing``), paired with their localized display
+    names (e.g., ``"Potion of Water Breathing"``).
+
+    The registry is recovered from ``language.json`` by stripping the
+    ``item.minecraft.potion.effect.`` prefix from translation keys. See
+    the README for caveats about deriving this data from localization.
+
+    Args:
+        version: Minecraft version (e.g., '1.21.6')
+
+    Returns:
+        Dictionary mapping potion identifier to display name.
+    """
+    lang = load_language_raw(version)
+    return {
+        key[len(_POTION_TRANSLATION_PREFIX) :]: value
+        for key, value in lang.items()
+        if key.startswith(_POTION_TRANSLATION_PREFIX)
+    }
+
+
 def get_item(name: str, version: str = "1.21.6") -> Item:
     """Get a single item by name.
 

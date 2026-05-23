@@ -8,6 +8,7 @@ from mc_commands.loaders import (
     load_items,
     load_items_raw,
     load_language_raw,
+    load_potion_registry,
     load_protocol_raw,
 )
 
@@ -88,6 +89,41 @@ class TestLoadProtocolRaw:
         assert isinstance(proto, dict)
         for section in ("types", "handshaking", "play"):
             assert section in proto
+
+
+class TestLoadPotionRegistry:
+    """Tests for load_potion_registry function."""
+
+    def test_returns_id_to_display_name_dict(self, version):
+        """Registry is a dict of potion identifier -> display name."""
+        registry = load_potion_registry(version)
+        assert isinstance(registry, dict)
+        assert all(isinstance(k, str) and isinstance(v, str) for k, v in registry.items())
+
+    def test_identifiers_have_prefix_stripped(self, version):
+        """Identifiers do not retain the translation-key prefix."""
+        registry = load_potion_registry(version)
+        for key in registry:
+            assert not key.startswith("item.")
+            assert "." not in key
+
+    def test_contains_canonical_potion_ids(self, version):
+        """Common potion identifiers are present."""
+        registry = load_potion_registry(version)
+        for ident in ("water_breathing", "night_vision", "fire_resistance", "swiftness"):
+            assert ident in registry
+
+    def test_display_names_match_potion_of_pattern(self, version):
+        """Effect-bearing potions have display names of the form 'Potion of X'."""
+        registry = load_potion_registry(version)
+        # Sanity check a few known effect potions; non-effect entries like
+        # 'water' / 'mundane' / 'awkward' don't follow the pattern.
+        for ident in ("water_breathing", "night_vision", "fire_resistance"):
+            assert registry[ident].startswith("Potion of ")
+
+    def test_registry_size_for_1_21_6(self):
+        """1.21.6 ships 26 base potion entries (pinned to catch upstream drift)."""
+        assert len(load_potion_registry("1.21.6")) == 26
 
 
 class TestLoadItems:
