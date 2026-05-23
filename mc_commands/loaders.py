@@ -5,7 +5,7 @@ import os
 
 from minecraft_data.data import get_data_path
 
-from mc_commands.item import Item
+from mc_commands.item import Item, PotionItem
 
 
 def _load_json(filename: str, version: str) -> object:
@@ -121,3 +121,40 @@ def get_item(name: str, version: str = "1.21.6") -> Item:
     """
     items = load_items(version)
     return items[name]
+
+
+def get_potion(potion_type: str, version: str = "1.21.6") -> PotionItem:
+    """Get a PotionItem for a specific potion identifier.
+
+    The ``potion_type`` is validated against ``load_potion_registry(version)``.
+    Identifiers absent from the registry (including ``long_`` / ``strong_``
+    duration/amplifier variants, which the registry does not enumerate) raise
+    ``KeyError``; construct ``PotionItem`` directly to bypass validation.
+
+    Args:
+        potion_type: Potion identifier as used in the ``potion_contents.potion``
+            component (e.g., 'water_breathing', 'night_vision').
+        version: Minecraft version (e.g., '1.21.6').
+
+    Returns:
+        PotionItem whose underlying item is ``minecraft:potion`` and whose
+        display name is taken from the localized potion registry.
+
+    Raises:
+        KeyError: If ``potion_type`` is not a registered potion identifier
+            for this version.
+    """
+    registry = load_potion_registry(version)
+    if potion_type not in registry:
+        raise KeyError(
+            f"Unknown potion identifier {potion_type!r} for version {version}. "
+            "Call load_potion_registry(version) to enumerate valid identifiers."
+        )
+    base = get_item("potion", version)
+    return PotionItem(
+        id=base.id,
+        name=base.name,
+        display_name=registry[potion_type],
+        stack_size=base.stack_size,
+        potion_type=potion_type,
+    )

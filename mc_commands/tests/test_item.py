@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from mc_commands.item import Item
+from mc_commands.item import Item, PotionItem
 from mc_commands.loaders import load_items_raw
 
 
@@ -158,3 +158,53 @@ class TestItem:
         assert item.enchant_categories is None
         assert item.repair_with is None
         assert item.max_durability is None
+
+    def test_plain_item_has_no_components(self):
+        """Plain Item.components_str() returns None."""
+        item = Item(id=1, name="test", display_name="Test", stack_size=64)
+        assert item.components_str() is None
+
+
+class TestPotionItem:
+    """Tests for the PotionItem subclass."""
+
+    def _make(self, potion_type: str = "water_breathing") -> PotionItem:
+        return PotionItem(
+            id=1076,
+            name="potion",
+            display_name="Potion of Water Breathing",
+            stack_size=1,
+            potion_type=potion_type,
+        )
+
+    def test_construct_with_potion_type(self):
+        """PotionItem stores the potion_type field."""
+        potion = self._make("water_breathing")
+        assert potion.potion_type == "water_breathing"
+        assert potion.name == "potion"
+        assert potion.stack_size == 1
+
+    def test_potion_type_required(self):
+        """Missing potion_type raises ValidationError."""
+        with pytest.raises(ValidationError):
+            PotionItem(id=1076, name="potion", display_name="Potion", stack_size=1)
+
+    def test_is_an_item(self):
+        """PotionItem is a subclass of Item."""
+        assert isinstance(self._make(), Item)
+
+    def test_components_str_renders_potion_contents(self):
+        """components_str emits the SNBT fragment for potion_contents."""
+        potion = self._make("water_breathing")
+        assert potion.components_str() == (
+            'components:{"minecraft:potion_contents":'
+            '{potion:"minecraft:water_breathing"}}'
+        )
+
+    def test_components_str_passes_through_potion_type(self):
+        """Identifier is interpolated verbatim (e.g., long_/strong_ variants)."""
+        potion = self._make("long_water_breathing")
+        assert potion.components_str() == (
+            'components:{"minecraft:potion_contents":'
+            '{potion:"minecraft:long_water_breathing"}}'
+        )

@@ -65,6 +65,49 @@ class TestContainerItem:
         item = ContainerItem(slot=0, item_id="  minecraft:dirt  ")
         assert item.item_id == "minecraft:dirt"
 
+    def test_components_default_none(self):
+        """components defaults to None."""
+        item = ContainerItem(slot=0, item_id="minecraft:dirt")
+        assert item.components is None
+
+    def test_components_accepts_valid_fragment(self):
+        """A well-formed components fragment is accepted."""
+        fragment = (
+            'components:{"minecraft:potion_contents":'
+            '{potion:"minecraft:water_breathing"}}'
+        )
+        item = ContainerItem(slot=0, item_id="minecraft:potion", components=fragment)
+        assert item.components == fragment
+
+    def test_components_missing_prefix_invalid(self):
+        """components without the 'components:' prefix raises ValidationError."""
+        with pytest.raises(ValidationError):
+            ContainerItem(
+                slot=0,
+                item_id="minecraft:potion",
+                components='{"minecraft:potion_contents":{...}}',
+            )
+
+    def test_to_snbt_plain_item(self):
+        """to_snbt for a plain item omits the components key."""
+        item = ContainerItem(slot=3, item_id="minecraft:dirt", count=10)
+        assert item.to_snbt() == '{slot:3,item:{id:"minecraft:dirt",count:10}}'
+
+    def test_to_snbt_with_components(self):
+        """to_snbt includes the components fragment when set."""
+        fragment = (
+            'components:{"minecraft:potion_contents":'
+            '{potion:"minecraft:water_breathing"}}'
+        )
+        item = ContainerItem(
+            slot=0, item_id="minecraft:potion", count=1, components=fragment
+        )
+        assert item.to_snbt() == (
+            '{slot:0,item:{id:"minecraft:potion",count:1,'
+            'components:{"minecraft:potion_contents":'
+            '{potion:"minecraft:water_breathing"}}}}'
+        )
+
 
 class TestContainer:
     """Tests for container component."""
@@ -120,3 +163,30 @@ class TestContainer:
         container = Container(items=[])
         assert len(container.items) == 0
         assert container.to_component() == "[container=[]]"
+
+    def test_container_with_potion_components(self):
+        """Container renders per-slot components alongside plain items."""
+        potion_fragment = (
+            'components:{"minecraft:potion_contents":'
+            '{potion:"minecraft:water_breathing"}}'
+        )
+        container = Container(
+            items=[
+                ContainerItem(slot=0, item_id="minecraft:dirt", count=64),
+                ContainerItem(
+                    slot=1,
+                    item_id="minecraft:potion",
+                    count=1,
+                    components=potion_fragment,
+                ),
+            ]
+        )
+        expected = (
+            "[container=["
+            '{slot:0,item:{id:"minecraft:dirt",count:64}},'
+            '{slot:1,item:{id:"minecraft:potion",count:1,'
+            'components:{"minecraft:potion_contents":'
+            '{potion:"minecraft:water_breathing"}}}}'
+            "]]"
+        )
+        assert container.to_component() == expected

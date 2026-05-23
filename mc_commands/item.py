@@ -52,3 +52,34 @@ class Item(BaseModel):
         ge=1,
         description="Maximum durability for tools/armor",
     )
+
+    def components_str(self) -> Optional[str]:
+        """Return the SNBT components fragment for this item, or None.
+
+        Plain items have no data components and return None. Subclasses
+        representing items with intrinsic component data (e.g., PotionItem)
+        override this to emit the appropriate ``components:{...}`` SNBT
+        fragment, ready to be inserted into a container-item or give
+        command alongside ``id`` / ``count``.
+        """
+        return None
+
+
+class PotionItem(Item):
+    """A potion-typed item carrying an intrinsic ``potion_contents`` component.
+
+    Attributes:
+        potion_type: Potion identifier as it appears in
+            ``potion_contents.potion`` (e.g., 'water_breathing',
+            'long_water_breathing'). Rendered as
+            ``minecraft:<potion_type>``.
+    """
+
+    potion_type: str = Field(..., description="Potion identifier")
+
+    def components_str(self) -> str:
+        """Render the ``potion_contents`` data component for this potion."""
+        return (
+            'components:{"minecraft:potion_contents":'
+            f'{{potion:"minecraft:{self.potion_type}"}}}}'
+        )

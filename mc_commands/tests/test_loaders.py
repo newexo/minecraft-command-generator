@@ -2,9 +2,10 @@
 
 import pytest
 
-from mc_commands.item import Item
+from mc_commands.item import Item, PotionItem
 from mc_commands.loaders import (
     get_item,
+    get_potion,
     load_effects_raw,
     load_items,
     load_items_raw,
@@ -286,3 +287,57 @@ class TestGetItem:
         """get_item raises ValueError for unsupported version."""
         with pytest.raises(ValueError):
             get_item("diamond", version="0.0.0")
+
+
+class TestGetPotion:
+    """Tests for get_potion function."""
+
+    def test_returns_potion_item(self, version):
+        """get_potion returns a PotionItem (which is also an Item)."""
+        potion = get_potion("water_breathing", version=version)
+        assert isinstance(potion, PotionItem)
+        assert isinstance(potion, Item)
+
+    def test_underlying_item_is_potion(self, version):
+        """The returned PotionItem's base fields come from the 'potion' item."""
+        base = get_item("potion", version=version)
+        potion = get_potion("water_breathing", version=version)
+        assert potion.name == "potion"
+        assert potion.id == base.id
+        assert potion.stack_size == base.stack_size
+
+    def test_potion_type_field_populated(self, version):
+        """potion_type is set to the requested identifier."""
+        potion = get_potion("night_vision", version=version)
+        assert potion.potion_type == "night_vision"
+
+    def test_display_name_from_registry(self, version):
+        """display_name is the localized 'Potion of X' string."""
+        potion = get_potion("water_breathing", version=version)
+        assert potion.display_name == "Potion of Water Breathing"
+
+    def test_components_str_renders_correctly(self, version):
+        """The resulting PotionItem renders the expected components fragment."""
+        potion = get_potion("fire_resistance", version=version)
+        assert potion.components_str() == (
+            'components:{"minecraft:potion_contents":'
+            '{potion:"minecraft:fire_resistance"}}'
+        )
+
+    def test_unknown_potion_raises_key_error(self, version):
+        """Unknown potion identifier raises KeyError."""
+        with pytest.raises(KeyError):
+            get_potion("not_a_real_potion", version=version)
+
+    def test_long_variant_not_in_registry(self, version):
+        """long_/strong_ variants are not in the registry and must be rejected.
+
+        Construct PotionItem directly if such variants are needed.
+        """
+        with pytest.raises(KeyError):
+            get_potion("long_water_breathing", version=version)
+
+    def test_unsupported_version_raises_value_error(self):
+        """Unsupported version raises ValueError (from underlying loader)."""
+        with pytest.raises(ValueError):
+            get_potion("water_breathing", version="0.0.0")

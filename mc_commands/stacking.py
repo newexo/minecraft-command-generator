@@ -85,9 +85,16 @@ def shulker_give(
             f"Items exceed shulker box capacity (27 slots): got {len(stacked_items)} stacks"
         )
 
-    # Create ContainerItems with sequential slot assignment
+    # Create ContainerItems with sequential slot assignment. Items with
+    # intrinsic data components (e.g., PotionItem) thread their components
+    # through via Item.components_str(); plain items return None.
     container_items = [
-        ContainerItem(slot=slot, item_id=f"minecraft:{item.name}", count=count)
+        ContainerItem(
+            slot=slot,
+            item_id=f"minecraft:{item.name}",
+            count=count,
+            components=item.components_str(),
+        )
         for slot, (item, count) in enumerate(stacked_items)
     ]
 
