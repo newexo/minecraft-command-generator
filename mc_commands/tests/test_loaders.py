@@ -2,8 +2,9 @@
 
 import pytest
 
-from mc_commands.item import Item, PotionItem
+from mc_commands.item import BeehiveItem, Item, PotionItem
 from mc_commands.loaders import (
+    get_beehive,
     get_item,
     get_potion,
     load_effects_raw,
@@ -341,3 +342,45 @@ class TestGetPotion:
         """Unsupported version raises ValueError (from underlying loader)."""
         with pytest.raises(ValueError):
             get_potion("water_breathing", version="0.0.0")
+
+
+class TestGetBeehive:
+    """Tests for get_beehive function."""
+
+    def test_returns_beehive_item(self, version):
+        """get_beehive returns a BeehiveItem (which is also an Item)."""
+        hive = get_beehive(3, version=version)
+        assert isinstance(hive, BeehiveItem)
+        assert isinstance(hive, Item)
+
+    def test_underlying_item_is_beehive(self, version):
+        """Base fields come from the 'beehive' item."""
+        base = get_item("beehive", version=version)
+        hive = get_beehive(3, version=version)
+        assert hive.name == "beehive"
+        assert hive.id == base.id
+        assert hive.display_name == base.display_name
+        assert hive.stack_size == base.stack_size
+
+    def test_bee_count_field_populated(self, version):
+        """bee_count is set to the requested count."""
+        hive = get_beehive(2, version=version)
+        assert hive.bee_count == 2
+
+    def test_zero_bees_renders_no_components(self, version):
+        """get_beehive(0) yields a BeehiveItem whose components_str is None."""
+        hive = get_beehive(0, version=version)
+        assert hive.components_str() is None
+
+    def test_components_str_renders_for_populated_hive(self, version):
+        """A populated hive renders the bees component."""
+        hive = get_beehive(3, version=version)
+        rendered = hive.components_str()
+        assert rendered is not None
+        assert rendered.startswith('components:{"minecraft:bees":[')
+        assert rendered.count('id:"minecraft:bee"') == 3
+
+    def test_unsupported_version_raises_value_error(self):
+        """Unsupported version raises ValueError (from underlying loader)."""
+        with pytest.raises(ValueError):
+            get_beehive(3, version="0.0.0")

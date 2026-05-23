@@ -83,3 +83,35 @@ class PotionItem(Item):
             'components:{"minecraft:potion_contents":'
             f'{{potion:"minecraft:{self.potion_type}"}}}}'
         )
+
+
+# Default SNBT for one bee entry inside the beehive ``bees`` component.
+# ``ticks_in_hive`` / ``min_ticks_in_hive`` are stated explicitly because
+# recent Minecraft Java versions appear to require them despite the docs
+# implying defaults exist.
+_DEFAULT_BEE_ENTRY = (
+    '{entity_data:{id:"minecraft:bee"},ticks_in_hive:0,min_ticks_in_hive:600}'
+)
+
+
+class BeehiveItem(Item):
+    """A beehive that may carry a pre-populated ``bees`` data component.
+
+    Each bee entry is rendered with hard-coded defaults
+    (``id:"minecraft:bee"``, ``ticks_in_hive:0``, ``min_ticks_in_hive:600``).
+
+    A ``bee_count`` of 0 renders no ``bees`` component at all, making the
+    resulting command identical to giving a plain beehive item.
+
+    Attributes:
+        bee_count: Number of bees in the hive (>= 0).
+    """
+
+    bee_count: int = Field(..., ge=0, description="Number of bees in the hive (>= 0)")
+
+    def components_str(self) -> Optional[str]:
+        """Render the ``bees`` data component, or None if there are no bees."""
+        if self.bee_count == 0:
+            return None
+        entries = ",".join([_DEFAULT_BEE_ENTRY] * self.bee_count)
+        return f'components:{{"minecraft:bees":[{entries}]}}'

@@ -5,7 +5,7 @@ import os
 
 from minecraft_data.data import get_data_path
 
-from mc_commands.item import Item, PotionItem
+from mc_commands.item import BeehiveItem, Item, PotionItem
 
 
 def _load_json(filename: str, version: str) -> object:
@@ -157,4 +157,25 @@ def get_potion(potion_type: str, version: str = "1.21.6") -> PotionItem:
         display_name=registry[potion_type],
         stack_size=base.stack_size,
         potion_type=potion_type,
+    )
+
+
+def get_beehive(bee_count: int, version: str = "1.21.6") -> BeehiveItem:
+    """Get a BeehiveItem optionally pre-populated with bees.
+
+    Args:
+        bee_count: Number of bees to place inside the hive (>= 0). 0 renders
+            no ``bees`` component at all, identical to a plain beehive.
+        version: Minecraft version (e.g., '1.21.6').
+
+    Returns:
+        BeehiveItem whose underlying item is ``minecraft:beehive``.
+    """
+    base = get_item("beehive", version)
+    return BeehiveItem(
+        id=base.id,
+        name=base.name,
+        display_name=base.display_name,
+        stack_size=base.stack_size,
+        bee_count=bee_count,
     )

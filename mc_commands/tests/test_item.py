@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from mc_commands.item import Item, PotionItem
+from mc_commands.item import BeehiveItem, Item, PotionItem
 from mc_commands.loaders import load_items_raw
 
 
@@ -207,4 +207,64 @@ class TestPotionItem:
         assert potion.components_str() == (
             'components:{"minecraft:potion_contents":'
             '{potion:"minecraft:long_water_breathing"}}'
+        )
+
+
+class TestBeehiveItem:
+    """Tests for the BeehiveItem subclass."""
+
+    def _make(self, bee_count: int) -> BeehiveItem:
+        return BeehiveItem(
+            id=472,
+            name="beehive",
+            display_name="Beehive",
+            stack_size=64,
+            bee_count=bee_count,
+        )
+
+    def test_construct_with_bee_count(self):
+        """BeehiveItem stores the bee_count field."""
+        hive = self._make(3)
+        assert hive.bee_count == 3
+        assert hive.name == "beehive"
+
+    def test_bee_count_required(self):
+        """Missing bee_count raises ValidationError."""
+        with pytest.raises(ValidationError):
+            BeehiveItem(id=472, name="beehive", display_name="Beehive", stack_size=64)
+
+    def test_bee_count_negative_invalid(self):
+        """bee_count below 0 raises ValidationError."""
+        with pytest.raises(ValidationError):
+            self._make(-1)
+
+    def test_is_an_item(self):
+        """BeehiveItem is a subclass of Item."""
+        assert isinstance(self._make(0), Item)
+
+    def test_zero_bees_renders_no_components(self):
+        """bee_count == 0 yields no components string (plain beehive)."""
+        hive = self._make(0)
+        assert hive.components_str() is None
+
+    def test_single_bee_renders_one_entry(self):
+        """A single bee renders one entry with the default fields."""
+        hive = self._make(1)
+        assert hive.components_str() == (
+            'components:{"minecraft:bees":['
+            '{entity_data:{id:"minecraft:bee"},'
+            "ticks_in_hive:0,min_ticks_in_hive:600}"
+            "]}"
+        )
+
+    def test_three_bees_renders_three_entries(self):
+        """Three bees render three comma-separated entries."""
+        hive = self._make(3)
+        rendered = hive.components_str()
+        # The default-bee entry appears three times, comma-separated.
+        bee_entry = (
+            '{entity_data:{id:"minecraft:bee"},ticks_in_hive:0,min_ticks_in_hive:600}'
+        )
+        assert rendered == (
+            f'components:{{"minecraft:bees":[{bee_entry},{bee_entry},{bee_entry}]}}'
         )
