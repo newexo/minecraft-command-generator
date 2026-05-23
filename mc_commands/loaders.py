@@ -3,34 +3,65 @@
 import json
 import os
 
+from minecraft_data.data import get_data_path
+
 from mc_commands.item import Item
 
 
-def load_items(version: str = "1.21.6") -> dict[str, Item]:
-    """Load all items for a Minecraft version.
+def _load_json(filename: str, version: str) -> object:
+    """Load a JSON data file from the minecraft-data package for a version."""
+    data_dir = get_data_path(version)
+    path = os.path.join(data_dir, "pc", version, filename)
+    with open(path) as f:
+        return json.load(f)
+
+
+def load_items_raw(version: str = "1.21.6") -> dict[str, dict]:
+    """Load raw item data dictionaries for a Minecraft version.
 
     Args:
         version: Minecraft version (e.g., '1.21.6')
 
     Returns:
-        Dictionary mapping item names to Item objects
-
-    Raises:
-        ValueError: If version is not supported by minecraft-data
-        FileNotFoundError: If items.json not available for version
+        Dictionary mapping item names to raw item data dictionaries.
     """
-    from minecraft_data.data import get_data_path
+    return {item["name"]: item for item in _load_json("items.json", version)}
 
-    data_dir = get_data_path(version)
-    items_file = os.path.join(data_dir, "pc", version, "items.json")
 
-    if not os.path.isfile(items_file):
-        raise FileNotFoundError(f"items.json not available for version {version}")
+def load_items(version: str = "1.21.6") -> dict[str, Item]:
+    """Load all items for a Minecraft version as Item models.
 
-    with open(items_file) as f:
-        items_data = json.load(f)
+    Args:
+        version: Minecraft version (e.g., '1.21.6')
 
-    return {item["name"]: Item(**item) for item in items_data}
+    Returns:
+        Dictionary mapping item names to Item objects.
+    """
+    return {name: Item(**data) for name, data in load_items_raw(version).items()}
+
+
+def load_language_raw(version: str = "1.21.6") -> dict[str, str]:
+    """Load raw language (translation) data for a Minecraft version.
+
+    Args:
+        version: Minecraft version (e.g., '1.21.6')
+
+    Returns:
+        Dictionary mapping translation keys to display strings.
+    """
+    return _load_json("language.json", version)
+
+
+def load_protocol_raw(version: str = "1.21.6") -> dict:
+    """Load raw protocol data for a Minecraft version.
+
+    Args:
+        version: Minecraft version (e.g., '1.21.6')
+
+    Returns:
+        Raw protocol data dictionary.
+    """
+    return _load_json("protocol.json", version)
 
 
 def get_item(name: str, version: str = "1.21.6") -> Item:
@@ -44,8 +75,6 @@ def get_item(name: str, version: str = "1.21.6") -> Item:
         Item object
 
     Raises:
-        ValueError: If version is not supported by minecraft-data
-        FileNotFoundError: If items.json not available for version
         KeyError: If item name not found in version data
     """
     items = load_items(version)

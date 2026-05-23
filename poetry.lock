@@ -1828,7 +1828,7 @@ test = ["flake8", "matplotlib", "nbdime", "nbval", "notebook", "pytest"]
 
 [[package]]
 name = "minecraft-data"
-version = "3.20.2"
+version = "3.20.3"
 description = "Provide easy access to minecraft data in python"
 optional = false
 python-versions = "^3.11"
@@ -1842,8 +1842,8 @@ pooch = "^1.9.0"
 [package.source]
 type = "git"
 url = "https://github.com/newexo/python-minecraft-data.git"
-reference = "v3.20.2"
-resolved_reference = "a84ece77f25f931aa2b47857a17f84f524b297f4"
+reference = "v3.20.3"
+resolved_reference = "f3ed453e86754f3b7f9282fd1f9f7278bfd4e87b"
 
 [[package]]
 name = "mistune"
@@ -3525,4 +3525,4 @@ files = [
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.11"
-content-hash = "e6f92e573f2b95fe501e7354a85dca53f8322a60f107d8be380adf74d52b4693"
+content-hash = "0b28c2692b5bbf4a39285e3da3273a386d92733148dee2e968f1cc159f8ece61"

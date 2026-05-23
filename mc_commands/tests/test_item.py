@@ -1,45 +1,16 @@
 """Tests for Item model."""
 
-import json
-import os
-
 import pytest
 from pydantic import ValidationError
 
 from mc_commands.item import Item
-
-
-def load_minecraft_items(version="1.21.6"):
-    """Load items from minecraft-data for a specific version.
-
-    Args:
-        version: Minecraft version (e.g., '1.21.6')
-
-    Returns:
-        Dictionary of items loaded from minecraft-data
-    """
-    from minecraft_data.data import get_data_path
-
-    try:
-        data_dir = get_data_path(version)
-    except ValueError:
-        # Version not supported by lazy loading, skip
-        pytest.skip(f"Version {version} not supported by minecraft-data")
-
-    items_file = os.path.join(data_dir, "pc", version, "items.json")
-    if not os.path.isfile(items_file):
-        pytest.skip(f"items.json not available for version {version}")
-
-    with open(items_file) as f:
-        items = json.load(f)
-
-    return {item["name"]: item for item in items}
+from mc_commands.loaders import load_items_raw
 
 
 @pytest.fixture
-def minecraft_items():
-    """Fixture providing minecraft-data items."""
-    return load_minecraft_items()
+def minecraft_items(version):
+    """Raw minecraft-data items for the parametrized version fixture."""
+    return load_items_raw(version)
 
 
 class TestItem:
@@ -110,3 +81,80 @@ class TestItem:
         """Missing required field raises ValidationError."""
         with pytest.raises(ValidationError):
             Item(id=1, name="test", display_name="Test")
+
+    def test_optional_fields_default_to_none(self):
+        """Optional fields default to None when not provided."""
+        item = Item(id=1, name="test", display_name="Test", stack_size=64)
+
+        assert item.enchant_categories is None
+        assert item.repair_with is None
+        assert item.max_durability is None
+
+    def test_optional_fields_with_snake_case(self):
+        """Optional fields accept snake_case names."""
+        item = Item(
+            id=1,
+            name="test",
+            display_name="Test",
+            stack_size=1,
+            enchant_categories=["armor", "durability"],
+            repair_with=["iron_ingot"],
+            max_durability=250,
+        )
+
+        assert item.enchant_categories == ["armor", "durability"]
+        assert item.repair_with == ["iron_ingot"]
+        assert item.max_durability == 250
+
+    def test_optional_fields_with_camel_case_aliases(self):
+        """Optional fields populate from minecraft-data camelCase keys."""
+        data = {
+            "id": 934,
+            "name": "netherite_chestplate",
+            "displayName": "Netherite Chestplate",
+            "stackSize": 1,
+            "enchantCategories": ["equippable", "armor", "durability", "vanishing"],
+            "repairWith": ["netherite_ingot"],
+            "maxDurability": 592,
+        }
+        item = Item(**data)
+
+        assert item.enchant_categories == [
+            "equippable",
+            "armor",
+            "durability",
+            "vanishing",
+        ]
+        assert item.repair_with == ["netherite_ingot"]
+        assert item.max_durability == 592
+
+    def test_max_durability_below_min(self):
+        """max_durability of 0 raises ValidationError."""
+        with pytest.raises(ValidationError):
+            Item(
+                id=1,
+                name="test",
+                display_name="Test",
+                stack_size=1,
+                max_durability=0,
+            )
+
+    def test_netherite_chestplate_from_real_data(self, minecraft_items):
+        """Netherite chestplate carries enchant/repair/durability metadata."""
+        item = Item(**minecraft_items["netherite_chestplate"])
+
+        assert item.name == "netherite_chestplate"
+        assert item.stack_size == 1
+        # Exact durability differs across versions (see test_loaders for the
+        # 1.21.6-specific pinned value).
+        assert item.max_durability is not None and item.max_durability >= 1
+        assert item.repair_with == ["netherite_ingot"]
+        assert "armor" in item.enchant_categories
+
+    def test_plain_item_has_no_optional_metadata(self, minecraft_items):
+        """A plain block (dirt) has no enchant/repair/durability fields."""
+        item = Item(**minecraft_items["dirt"])
+
+        assert item.enchant_categories is None
+        assert item.repair_with is None
+        assert item.max_durability is None
